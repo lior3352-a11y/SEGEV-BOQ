@@ -1,0 +1,40 @@
+name: Build SegevOne Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-release]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source
+        shell: pwsh
+        run: Expand-Archive -Path windows/SegevOne-owner-test-source.zip -DestinationPath build-source -Force
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m pip install -r build-source/SegevOne/requirements.txt
+      - name: Build application
+        shell: pwsh
+        run: |
+          cd build-source/SegevOne
+          pyinstaller --noconfirm --clean --windowed --name SegevOne --icon segev_boq.ico --add-data "backend;backend" --add-data "license_config.json;." --add-data "segev_boq.ico;." --collect-all reportlab --collect-all fitz --collect-all PIL --collect-all ezdxf START_SEGEV_ONE.py
+      - name: Build installer
+        shell: pwsh
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows\SegevOne.iss'
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SegevOne-Setup
+          path: windows/output/SegevOne-Setup.exe
+          if-no-files-found: error
