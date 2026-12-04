@@ -3,7 +3,7 @@ name: Build SegevOne Windows Installer
 on:
   workflow_dispatch:
   push:
-    branches: [windows-release]
+    branches: [main, windows-release]
 
 permissions:
   contents: read
